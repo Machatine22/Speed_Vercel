@@ -22,16 +22,6 @@ def health():
     return {"status": "ok", "service": "speed-monitoring-api"}
 
 
-@app.get("/api/cameras")
-@app.get("/cameras")
-def cameras():
-    return run_service(services.list_cameras)
-
-
-@app.post("/api/cameras")
-@app.post("/cameras")
-def add_camera(payload: CameraCreate):
-    return run_service(services.create_camera, payload.model_dump())
 
 
 @app.get("/api/infractions")
@@ -46,19 +36,5 @@ def registros(limit: int = Query(default=1000, ge=1, le=5000), cameraId: str | N
     return run_service(services.list_registros, limit, cameraId)
 
 
-@app.get("/api/infractions/{infraction_id}/details")
-@app.get("/infractions/{infraction_id}/details")
-def details(infraction_id: str):
-    return run_service(services.infraction_details, infraction_id)
 
 
-@app.get("/api/statistics")
-@app.get("/statistics")
-def stats():
-    return run_service(services.statistics)
-
-
-@app.get("/api/reviews/pending-count")
-@app.get("/reviews/pending-count")
-def pending_count():
-    return run_service(services.pending_review_count)
