@@ -78,18 +78,19 @@ def list_infractions(limit: int = 1000, camera_id: str | None = None) -> list[di
 
 
 
-def list_registros(limit: int = 1000, camera_id: str | None = None) -> list[dict]:
-    """Return only the columns that exist in the INFRACOES table."""
+def list_registros() -> list[dict]:
+
     columns = (
         "ID_INFRACAO,Camera_ID,DATA_REGISTRO,Velocidade,"
         "Velocidade_Max,MATRICULA,NUM_AUTO,ESTADO,INDICE_CONF"
     )
+
     query = (
-        get_supabase().table("INFRACOES").select(columns)
-        .order("DATA_REGISTRO", desc=True).limit(limit)
+        get_supabase()
+        .table("INFRACOES")
+        .select(columns)
     )
-    if camera_id:
-        query = query.eq("Camera_ID", camera_id)
+
     return _rows(query.execute())
 
 def infraction_details(infraction_id: str) -> dict:
