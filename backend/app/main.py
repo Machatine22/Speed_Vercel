@@ -40,10 +40,12 @@ def infractions(limit: int = Query(default=1000, ge=1, le=5000), cameraId: str |
     return run_service(services.list_infractions, limit, cameraId)
 
 
-@app.get("/api/infractions/{infraction_id}/details")
-@app.get("/infractions/{infraction_id}/details")
-def infraction_details(infraction_id: str):
-    return run_service(services.get_infraction_details, infraction_id)
+# NOTE: Vercel only routes single-segment paths (/api/xxx) to this catch-all function,
+# so the id is passed as a query parameter instead of /infractions/{id}/details.
+@app.get("/api/infraction-details")
+@app.get("/infraction-details")
+def infraction_details(id: str = Query(min_length=1)):
+    return run_service(services.get_infraction_details, id)
 
 
 @app.get("/api/registros")

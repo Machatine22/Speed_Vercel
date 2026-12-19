@@ -1,5 +1,4 @@
 import type { Camera, Infraction, InfractionDetails, RegistoInfracao } from './supabase';
-import { getSeverity, parseRegisto } from './format';
 
 export type NewCamera = Omit<Camera, 'id'>;
 
@@ -44,7 +43,7 @@ export async function getRegistos(opts: { limit?: number; cameraId?: string } = 
 }
 
 export async function getInfractionDetails(infractionId: string): Promise<InfractionDetails> {
-  return api<InfractionDetails>(`/infractions/${encodeURIComponent(infractionId)}/details`);
+  return api<InfractionDetails>(`/infraction-details?id=${encodeURIComponent(infractionId)}`);
 }
 
 export async function getPendingReviewCount(): Promise<number> {
