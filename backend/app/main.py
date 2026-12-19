@@ -64,26 +64,31 @@ def statistics():
     return run_service(services.statistics)
     import os, base64, json
 
+import os, base64, json
+
 @app.get("/api/debug-db")
 def debug_db():
-    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-    if key.startswith("sb_publishable_"):
-        kind = "PUBLISHABLE key (wrong)"
-    elif key.startswith("sb_secret_"):
-        kind = "secret key (ok)"
-    else:
-        try:
+    out = {}
+    try:
+        key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        if key.startswith("sb_publishable_"):
+            out["keyType"] = "PUBLISHABLE key (wrong)"
+        elif key.startswith("sb_secret_"):
+            out["keyType"] = "secret key (ok)"
+        elif key.count(".") == 2:
             p = key.split(".")[1]
             p += "=" * (-len(p) % 4)
-            kind = "jwt role=" + json.loads(base64.urlsafe_b64decode(p)).get("role", "?")
-        except Exception:
-            kind = "unknown format"
-    host = os.getenv("SUPABASE_URL", "").split("//")[-1]
-    out = {"keyType": kind, "supabaseHost": host}
-    for t, col in [("INFRACOES", "ID_INFRACAO"), ("Cameras", "Camera_ID"), ("REVISOES", "ID_REVISAO")]:
-        try:
-            r = services.get_supabase().table(t).select(col, count="exact").limit(1).execute()
-            out[t] = r.count
-        except Exception as e:
-            out[t] = f"error: {type(e).__name__}"
+            out["keyType"] = "jwt role=" + str(json.loads(base64.urlsafe_b64decode(p)).get("role"))
+        else:
+            out["keyType"] = "unknown format" if key else "EMPTY / not set"
+        out["supabaseHost"] = os.getenv("SUPABASE_URL", "").split("//")[-1] or "EMPTY / not set"
+        sb = services.get_supabase()
+        for t, col in [("INFRACOES", "ID_INFRACAO"), ("Cameras", "Camera_ID"), ("REVISOES", "ID_REVISAO")]:
+            try:
+                out[t] = sb.table(t).select(col, count="exact").limit(1).execute().count
+            except Exception as e:
+                out[t] = f"error: {type(e).__name__}: {str(e)[:200]}"
+    except Exception as e:
+        out["fatal"] = f"{type(e).__name__}: {str(e)[:200]}"
+    return out"error: {type(e).__name__}"
     return out
