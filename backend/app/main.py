@@ -68,27 +68,27 @@ import os, base64, json
 
 @app.get("/api/debug-db")
 def debug_db():
-    out = {}
-    try:
-        key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-        if key.startswith("sb_publishable_"):
-            out["keyType"] = "PUBLISHABLE key (wrong)"
-        elif key.startswith("sb_secret_"):
-            out["keyType"] = "secret key (ok)"
-        elif key.count(".") == 2:
-            p = key.split(".")[1]
-            p += "=" * (-len(p) % 4)
-            out["keyType"] = "jwt role=" + str(json.loads(base64.urlsafe_b64decode(p)).get("role"))
-        else:
-            out["keyType"] = "unknown format" if key else "EMPTY / not set"
-        out["supabaseHost"] = os.getenv("SUPABASE_URL", "").split("//")[-1] or "EMPTY / not set"
-        sb = services.get_supabase()
-        for t, col in [("INFRACOES", "ID_INFRACAO"), ("Cameras", "Camera_ID"), ("REVISOES", "ID_REVISAO")]:
-            try:
-                out[t] = sb.table(t).select(col, count="exact").limit(1).execute().count
-            except Exception as e:
-                out[t] = f"error: {type(e).__name__}: {str(e)[:200]}"
-    except Exception as e:
-        out["fatal"] = f"{type(e).__name__}: {str(e)[:200]}"
-    return out"error: {type(e).__name__}"
-    return out
+out = {}
+try:
+key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+if key.startswith("sb_publishable_"):
+out["keyType"] = "PUBLISHABLE key (wrong)"
+elif key.startswith("sb_secret_"):
+out["keyType"] = "secret key (ok)"
+elif key.count(".") == 2:
+p = key.split(".")[1]
+p += "=" * (-len(p) % 4)
+out["keyType"] = "jwt role=" + str(json.loads(base64.urlsafe_b64decode(p)).get("role"))
+else:
+out["keyType"] = "unknown format" if key else "EMPTY / not set"
+out["supabaseHost"] = os.getenv("SUPABASE_URL", "").split("//")[-1] or "EMPTY / not set"
+sb = services.get_supabase()
+for t, col in [("INFRACOES", "ID_INFRACAO"), ("Cameras", "Camera_ID"), ("REVISOES", "ID_REVISAO")]:
+try:
+out[t] = sb.table(t).select(col, count="exact").limit(1).execute().count
+except Exception as e:
+out[t] = f"error: {type(e).__name__}: {str(e)[:200]}"
+except Exception as e:
+out["fatal"] = f"{type(e).__name__}: {str(e)[:200]}"
+return out"error: {type(e).__name__}"
+return out
