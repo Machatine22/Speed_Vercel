@@ -1,7 +1,8 @@
-import { Search, Download, ChevronDown } from 'lucide-react';
+import { Search, Download, ChevronDown, Eye } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import html2pdf from 'html2pdf.js';
 import ErrorNotice, { errorMessage } from '../components/ErrorNotice';
+import RegistoDetailModal from '../components/RegistoDetailModal';
 import { getRegistos } from '../lib/db';
 import type { RegistoInfracao } from '../lib/supabase';
 import { fmtNum, parseRegisto } from '../lib/format';
@@ -17,9 +18,9 @@ const columns = [
   'Velocidade',
   'Velocidade_Max',
   'MATRICULA',
-  'NUM_AUTO',
   'ESTADO',
   'INDICE_CONF',
+  'DETALHES',
 ] as const;
 
 export default function Registros({ initialCameraId }: RegistrosProps) {
@@ -29,6 +30,7 @@ export default function Registros({ initialCameraId }: RegistrosProps) {
   const [registos, setRegistos] = useState<RegistoInfracao[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<RegistoInfracao | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,7 +59,6 @@ export default function Registros({ initialCameraId }: RegistrosProps) {
         reg.ID_INFRACAO,
         reg.Camera_ID,
         reg.MATRICULA,
-        reg.NUM_AUTO,
       ].some((value) => String(value ?? '').toLowerCase().includes(term));
       const matchesStatus = statusFilter === 'todos' ||
         (statusFilter === 'true' && reg.ESTADO === true) ||
@@ -111,7 +112,7 @@ export default function Registros({ initialCameraId }: RegistrosProps) {
             <Search className="absolute left-4 top-3 text-neutral-400" size={18} />
             <input
               type="text"
-              placeholder="Pesquisar ID, câmara, matrícula ou auto..."
+              placeholder="Pesquisar ID, câmara ou matrícula..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-11 pr-4 py-2.5 border border-neutral-300 rounded focus:outline-none focus:border-neutral-900 transition-colors"
@@ -160,9 +161,9 @@ export default function Registros({ initialCameraId }: RegistrosProps) {
                 <th className="px-5 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">Velocidade</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">Velocidade_Max</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">MATRICULA</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">NUM_AUTO</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">ESTADO</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">INDICE_CONF</th>
+                <th data-html2canvas-ignore="true" className="px-5 py-3 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wider">Detalhes</th>
               </tr>
             </thead>
             <tbody>
@@ -174,9 +175,16 @@ export default function Registros({ initialCameraId }: RegistrosProps) {
                   <td className="px-5 py-3.5 text-sm font-medium text-neutral-900">{fmtNum(reg.Velocidade)}</td>
                   <td className="px-5 py-3.5 text-sm text-neutral-700">{fmtNum(reg.Velocidade_Max)}</td>
                   <td className="px-5 py-3.5 text-sm font-mono font-medium text-neutral-900">{reg.MATRICULA || '—'}</td>
-                  <td className="px-5 py-3.5 text-sm font-mono text-neutral-700">{reg.NUM_AUTO || '—'}</td>
                   <td className="px-5 py-3.5 text-sm text-neutral-700">{stateLabel(reg.ESTADO)}</td>
                   <td className="px-5 py-3.5 text-sm text-neutral-700">{fmtNum(reg.INDICE_CONF, 4)}</td>
+                  <td data-html2canvas-ignore="true" className="px-5 py-3.5 text-sm">
+                    <button
+                      onClick={() => setSelected(reg)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-neutral-300 rounded text-xs font-medium text-neutral-800 hover:bg-neutral-900 hover:text-white hover:border-neutral-900 transition-colors"
+                    >
+                      <Eye size={14} /> Detalhes
+                    </button>
+                  </td>
                 </tr>
               ))}
               {!loading && filteredRegistos.length === 0 && (
@@ -192,6 +200,7 @@ export default function Registros({ initialCameraId }: RegistrosProps) {
           <p className="text-sm text-neutral-600">Mostrando <strong>{filteredRegistos.length}</strong> de <strong>{registos.length}</strong> registos</p>
         </div>
       </div>
+      <RegistoDetailModal registo={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }
