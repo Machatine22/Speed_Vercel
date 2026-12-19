@@ -126,7 +126,13 @@ def get_infraction_details(infraction_id: str) -> dict:
         "date": r.get("DATA_REVISAO"),
     } for r in review_rows]
 
-    return {"images": [r["IMAGEM"] for r in images_rows if r.get("IMAGEM")], "plates": plates, "reviews": reviews}
+    images: list[str] = []
+    for r in images_rows:
+        url = (r.get("IMAGEM") or "").strip()  # IMAGENS.IMAGEM holds the image URL
+        if url and url not in images:
+            images.append(url)
+
+    return {"images": images, "plates": plates, "reviews": reviews}
 
 
 def pending_review_count() -> int:

@@ -35,6 +35,11 @@ function toNum(value: unknown): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
+/** The site runs on https, so a plain http:// image would be blocked by the browser. */
+function safeUrl(url: string): string {
+  return window.location.protocol === 'https:' ? url.replace(/^http:\/\//i, 'https://') : url;
+}
+
 function EvidenceImage({ url }: { url: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
@@ -42,6 +47,9 @@ function EvidenceImage({ url }: { url: string }) {
       <div className="flex flex-col items-center justify-center gap-2 h-48 rounded border border-neutral-200 bg-neutral-50 text-neutral-500">
         <ImageOff size={28} />
         <p className="text-xs">Não foi possível abrir a imagem.</p>
+        <a href={url} target="_blank" rel="noreferrer" className="text-xs underline text-neutral-700">
+          Abrir ligação da imagem
+        </a>
         <p className="text-[10px] font-mono px-4 break-all text-center text-neutral-400">{url}</p>
       </div>
     );
@@ -49,9 +57,10 @@ function EvidenceImage({ url }: { url: string }) {
   return (
     <div className="rounded overflow-hidden border border-neutral-200 bg-neutral-900">
       <img
-        src={url}
+        src={safeUrl(url)}
         alt="Imagem da infração"
         className="w-full max-h-80 object-contain"
+        referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
       />
     </div>
