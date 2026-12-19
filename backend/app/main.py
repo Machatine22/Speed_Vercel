@@ -62,3 +62,28 @@ def pending_count():
 @app.get("/statistics")
 def statistics():
     return run_service(services.statistics)
+    import os, base64, json
+
+@app.get("/api/debug-db")
+def debug_db():
+    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    if key.startswith("sb_publishable_"):
+        kind = "PUBLISHABLE key (wrong)"
+    elif key.startswith("sb_secret_"):
+        kind = "secret key (ok)"
+    else:
+        try:
+            p = key.split(".")[1]
+            p += "=" * (-len(p) % 4)
+            kind = "jwt role=" + json.loads(base64.urlsafe_b64decode(p)).get("role", "?")
+        except Exception:
+            kind = "unknown format"
+    host = os.getenv("SUPABASE_URL", "").split("//")[-1]
+    out = {"keyType": kind, "supabaseHost": host}
+    for t, col in [("INFRACOES", "ID_INFRACAO"), ("Cameras", "Camera_ID"), ("REVISOES", "ID_REVISAO")]:
+        try:
+            r = services.get_supabase().table(t).select(col, count="exact").limit(1).execute()
+            out[t] = r.count
+        except Exception as e:
+            out[t] = f"error: {type(e).__name__}"
+    return out
